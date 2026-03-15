@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}Face Search - FaceWatch{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1><i class="bi bi-person-bounding-box"></i> Face Search</h1>
+            <p class="text-muted">Upload a photo to search for matching missing persons using our AI face recognition system.</p>
+
+            <!-- Upload Form -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <form method="POST" enctype="multipart/form-data">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="text-center mb-4">
+                            <!-- Upload Box Container -->
+                            <div id="uploadBox" class="bg-light rounded d-flex flex-column align-items-center justify-content-center mx-auto position-relative"
+                                 style="width: 300px; height: 280px; border: 2px dashed #ccc; overflow: hidden; cursor: pointer;"
+                                 onclick="document.getElementById('photo').click()">
+                                
+                                <!-- Preview Image (hidden by default) -->
+                                <img id="uploadPreview" src="#" alt="Preview" 
+                                     class="position-absolute w-100 h-100"
+                                     style="object-fit: contain; display: none; top: 0; left: 0; padding: 10px;">
+                                
+                                <!-- Placeholder (shown by default) -->
+                                <div id="uploadPlaceholder" class="text-center">
+                                    <i class="bi bi-cloud-upload text-muted" style="font-size: 4rem;"></i>
+                                    <p class="text-muted mt-2 mb-0">Upload a photo</p>
+                                    <small class="text-muted">Click or drag & drop</small>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3" style="max-width: 400px; margin: 0 auto;">
+                                {{ form.photo(class="form-control", id="photo", onchange="previewUpload(this)") }}
+                                {% if form.photo.errors %}
+                                <div class="text-danger small mt-1">{{ form.photo.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row justify-content-center mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Match Tolerance</label>
+                                {{ form.tolerance(class="form-range", min="0.3", max="0.9", step="0.05") }}
+                                <div class="d-flex justify-content-between small text-muted">
+                                    <span>Strict</span>
+                                    <span>Lenient</span>
+                                </div>
+                                <small class="text-muted">
+                                    Lower values = stricter matching (fewer false positives)
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-search"></i> Search by Face
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results -->
+            {% if matches %}
+            <h4 class="mb-3"><i class="bi bi-check-circle text-success"></i> Found {{ matches|length }} Match(es)</h4>
+            
+            {% for match in matches %}
+            <div class="card mb-3 {% if match.confidence > 0.8 %}border-success{% elif match.confidence > 0.6 %}border-warning{% endif %}">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-3 text-center">
+                            {% if match.person.photo_path %}
+                            <img src="{{ url_for('static', filename=match.person.photo_path|normalize_path) }}" 
+                                 alt="{{ match.person.name }}" 
+                                 class="rounded"
+                                 style="max-width: 150px; max-height: 150px; object-fit: cover;">
+                            {% else %}
+                            <div class="bg-secondary rounded d-flex align-items-center justify-content-center mx-auto"
+                                 style="width: 150px; height: 150px;">
+                                <i class="bi bi-person-fill text-white" style="font-size: 3rem;"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <h5>{{ match.person.name }}</h5>
+                            <p class="mb-1">
+                                <span class="badge {% if match.person.status == 'missing' %}bg-danger{% else %}bg-success{% endif %}">
+                                    {{ match.person.status|upper }}
+                                </span>
+                            </p>
+                            <p class="text-muted mb-1">
+                                <i class="bi bi-geo-alt"></i> {{ match.person.last_seen_location or 'Unknown location' }}
+                            </p>
+                            <p class="text-muted small mb-0">
+                                <i class="bi bi-calendar"></i> Reported: {{ match.person.reported_at.strftime('%b %d, %Y') }}
+                            </p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="mb-2">
+                                <span class="h2 {% if match.confidence > 0.8 %}text-success{% elif match.confidence > 0.6 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ (match.confidence * 100)|round(1) }}%
+                                </span>
+                                <br>
+                                <small class="text-muted">Match Confidence</small>
+                            </div>
+                            <a href="{{ url_for('reports.missing_person_detail', id=match.person.id) }}" 
+                               class="btn btn-primary btn-sm">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            {% elif request.method == 'POST' %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-x-circle text-muted" style="font-size: 4rem;"></i>
+                    <h4 class="mt-3">No Matches Found</h4>
+                    <p class="text-muted">
+                        The uploaded face did not match any entries in our missing persons database.
+                    </p>
+                    <p class="small text-muted">
+                        Try using a clearer photo or adjusting the match tolerance.
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- How It Works -->
+            <div class="card mt-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> How Face Search Works</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-3">
+                            <i class="bi bi-upload text-primary" style="font-size: 2rem;"></i>
+                            <h6 class="mt-2">1. Upload</h6>
+                            <p class="small text-muted">Upload a clear photo of the person you want to identify</p>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <i class="bi bi-cpu text-primary" style="font-size: 2rem;"></i>
+                            <h6 class="mt-2">2. Analyze</h6>
+                            <p class="small text-muted">Our AI extracts unique facial features from the photo</p>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <i class="bi bi-check2-all text-primary" style="font-size: 2rem;"></i>
+                            <h6 class="mt-2">3. Match</h6>
+                            <p class="small text-muted">Compare against our database of missing persons</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewUpload(input) {
+    if (input.files && input.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            var preview = document.getElementById('uploadPreview');
+            var placeholder = document.getElementById('uploadPlaceholder');
+            var uploadBox = document.getElementById('uploadBox');
+            
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            placeholder.style.display = 'none';
+            
+            // Change border style when image is loaded
+            uploadBox.style.border = '2px solid #0d6efd';
+            uploadBox.style.backgroundColor = '#f8f9fa';
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// Drag and drop support
+document.addEventListener('DOMContentLoaded', function() {
+    var uploadBox = document.getElementById('uploadBox');
+    var fileInput = document.getElementById('photo');
+    
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        uploadBox.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    
+    ['dragenter', 'dragover'].forEach(eventName => {
+        uploadBox.addEventListener(eventName, highlight, false);
+    });
+    
+    ['dragleave', 'drop'].forEach(eventName => {
+        uploadBox.addEventListener(eventName, unhighlight, false);
+    });
+    
+    function highlight(e) {
+        uploadBox.style.border = '2px solid #0d6efd';
+        uploadBox.style.backgroundColor = '#e7f1ff';
+    }
+    
+    function unhighlight(e) {
+        if (!document.getElementById('uploadPreview').src || 
+            document.getElementById('uploadPreview').style.display === 'none') {
+            uploadBox.style.border = '2px dashed #ccc';
+            uploadBox.style.backgroundColor = '#f8f9fa';
+        }
+    }
+    
+    uploadBox.addEventListener('drop', handleDrop, false);
+    
+    function handleDrop(e) {
+        var dt = e.dataTransfer;
+        var files = dt.files;
+        
+        if (files.length > 0) {
+            fileInput.files = files;
+            previewUpload(fileInput);
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Camera - FaceWatch{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1><i class="bi bi-pencil-square"></i> Edit Camera</h1>
+            <p class="text-muted mb-0">Update camera configuration</p>
+        </div>
+        <a href="{{ url_for('surveillance.manage_cameras') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Cameras
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-camera-video"></i> {{ camera.name }}</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('surveillance.edit_camera', camera_id=camera.id) }}">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Camera Name *</label>
+                            {{ form.name(class="form-control", placeholder="e.g., Front Entrance") }}
+                            {% if form.name.errors %}
+                            <div class="text-danger small">{{ form.name.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Location</label>
+                            {{ form.location(class="form-control", placeholder="e.g., Building A, Floor 1") }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Camera Type</label>
+                            {{ form.camera_type(class="form-select") }}
+                        </div>
+                        
+                        <div class="mb-3" id="streamUrlField">
+                            <label class="form-label">Stream URL</label>
+                            {{ form.stream_url(class="form-control", placeholder="rtsp://...") }}
+                            <small class="text-muted">Required for IP cameras and RTSP streams. For webcam, use camera index (0, 1, 2...)</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Resolution</label>
+                            {{ form.resolution(class="form-select") }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Current Status</label>
+                            <div>
+                                {% if camera.status == 'online' %}
+                                <span class="badge bg-success"><i class="bi bi-circle-fill"></i> Online</span>
+                                {% elif camera.status == 'offline' %}
+                                <span class="badge bg-danger"><i class="bi bi-circle-fill"></i> Offline</span>
+                                {% else %}
+                                <span class="badge bg-warning"><i class="bi bi-circle-fill"></i> Error</span>
+                                {% endif %}
+                                {% if camera.last_active %}
+                                <small class="text-muted ms-2">Last active: {{ camera.last_active.strftime('%Y-%m-%d %H:%M') }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            {{ form.submit(class="btn btn-primary") }}
+                            <a href="{{ url_for('surveillance.manage_cameras') }}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('camera_type').addEventListener('change', function() {
+    var streamField = document.getElementById('streamUrlField');
+    if (this.value === 'webcam') {
+        streamField.querySelector('small').textContent = 'For webcam, use camera index (0, 1, 2...) or leave empty for default webcam';
+    } else if (this.value === 'ip_camera') {
+        streamField.querySelector('small').textContent = 'Example: http://192.168.1.100:8080/video';
+    } else {
+        streamField.querySelector('small').textContent = 'Example: rtsp://admin:password@192.168.1.100:554/stream1';
+    }
+});
+</script>
+{% endblock %}

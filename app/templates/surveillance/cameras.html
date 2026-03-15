@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Cameras - FaceWatch{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1><i class="bi bi-camera-video"></i> Manage Cameras</h1>
+            <p class="text-muted mb-0">Configure surveillance cameras for face detection</p>
+        </div>
+        <a href="{{ url_for('surveillance.surveillance_dashboard') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Add Camera Form -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Add New Camera</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('surveillance.manage_cameras') }}">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Camera Name *</label>
+                            {{ form.name(class="form-control", placeholder="e.g., Front Entrance") }}
+                            {% if form.name.errors %}
+                            <div class="text-danger small">{{ form.name.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Location</label>
+                            {{ form.location(class="form-control", placeholder="e.g., Building A, Floor 1") }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Camera Type</label>
+                            {{ form.camera_type(class="form-select") }}
+                        </div>
+                        
+                        <div class="mb-3" id="streamUrlField">
+                            <label class="form-label">Stream URL</label>
+                            {{ form.stream_url(class="form-control", placeholder="rtsp://...") }}
+                            <small class="text-muted">Required for IP cameras and RTSP streams</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Resolution</label>
+                            {{ form.resolution(class="form-select") }}
+                        </div>
+                        
+                        <div class="d-grid">
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera List -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-list"></i> Configured Cameras</h5>
+                    <span class="badge bg-primary">{{ cameras|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if cameras %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Location</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Resolution</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for camera in cameras %}
+                                <tr>
+                                    <td>
+                                        <i class="bi bi-camera-video me-2"></i>
+                                        {{ camera.name }}
+                                    </td>
+                                    <td>{{ camera.location or '-' }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ camera.camera_type }}</span>
+                                    </td>
+                                    <td>
+                                        {% if camera.status == 'online' %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-circle-fill"></i> Online
+                                        </span>
+                                        {% elif camera.status == 'offline' %}
+                                        <span class="badge bg-danger">
+                                            <i class="bi bi-circle-fill"></i> Offline
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-warning">
+                                            <i class="bi bi-circle-fill"></i> Error
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ camera.resolution or '-' }}</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('surveillance.edit_camera', camera_id=camera.id) }}" class="btn btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-success test-camera-btn" 
+                                                    data-camera-id="{{ camera.id }}" title="Test Connection">
+                                                <i class="bi bi-broadcast"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger delete-camera-btn" 
+                                                    data-camera-id="{{ camera.id }}" 
+                                                    data-camera-name="{{ camera.name }}" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-camera-video-off text-muted" style="font-size: 4rem;"></i>
+                        <h5 class="mt-3">No Cameras Configured</h5>
+                        <p class="text-muted">Use the form on the left to add your first camera</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Camera Setup Guide -->
+            <div class="card mt-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-book"></i> Camera Setup Guide</h5>
+                </div>
+                <div class="card-body">
+                    <div class="accordion" id="setupAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#webcam">
+                                    <i class="bi bi-laptop me-2"></i> Webcam Setup
+                                </button>
+                            </h2>
+                            <div id="webcam" class="accordion-collapse collapse" data-bs-parent="#setupAccordion">
+                                <div class="accordion-body">
+                                    <ol class="mb-0">
+                                        <li>Select "Webcam" as camera type</li>
+                                        <li>Leave Stream URL empty</li>
+                                        <li>The system will use your default webcam (index 0)</li>
+                                        <li>For additional webcams, use camera index in Stream URL (e.g., "1")</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ipcamera">
+                                    <i class="bi bi-router me-2"></i> IP Camera Setup
+                                </button>
+                            </h2>
+                            <div id="ipcamera" class="accordion-collapse collapse" data-bs-parent="#setupAccordion">
+                                <div class="accordion-body">
+                                    <ol class="mb-0">
+                                        <li>Select "IP Camera" as camera type</li>
+                                        <li>Enter the camera's HTTP stream URL</li>
+                                        <li>Example: <code>http://192.168.1.100:8080/video</code></li>
+                                        <li>Ensure the camera is accessible from this server</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#rtsp">
+                                    <i class="bi bi-broadcast me-2"></i> RTSP Stream Setup
+                                </button>
+                            </h2>
+                            <div id="rtsp" class="accordion-collapse collapse" data-bs-parent="#setupAccordion">
+                                <div class="accordion-body">
+                                    <ol class="mb-0">
+                                        <li>Select "RTSP Stream" as camera type</li>
+                                        <li>Enter the RTSP stream URL</li>
+                                        <li>Example: <code>rtsp://admin:password@192.168.1.100:554/stream1</code></li>
+                                        <li>Include authentication credentials if required</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger"></i> Delete Camera</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the camera "<strong id="deleteCameraName"></strong>"?</p>
+                <p class="text-muted small">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Test Result Modal -->
+<div class="modal fade" id="testModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-broadcast"></i> Camera Test Result</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="testResult"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Camera type field visibility
+document.getElementById('camera_type').addEventListener('change', function() {
+    var streamField = document.getElementById('streamUrlField');
+    if (this.value === 'webcam') {
+        streamField.style.display = 'none';
+    } else {
+        streamField.style.display = 'block';
+    }
+});
+
+// Delete camera button handler
+document.querySelectorAll('.delete-camera-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var cameraId = this.getAttribute('data-camera-id');
+        var cameraName = this.getAttribute('data-camera-name');
+        
+        document.getElementById('deleteCameraName').textContent = cameraName;
+        document.getElementById('deleteForm').action = '/surveillance/cameras/' + cameraId + '/delete';
+        
+        var modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    });
+});
+
+// Test camera button handler
+document.querySelectorAll('.test-camera-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var cameraId = this.getAttribute('data-camera-id');
+        var button = this;
+        var originalHtml = button.innerHTML;
+        
+        // Show loading spinner
+        button.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+        button.disabled = true;
+        
+        fetch('/surveillance/cameras/' + cameraId + '/test', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            button.innerHTML = originalHtml;
+            button.disabled = false;
+            
+            var resultDiv = document.getElementById('testResult');
+            if (data.success) {
+                resultDiv.innerHTML = '<div class="alert alert-success mb-0"><i class="bi bi-check-circle"></i> ' + data.message + '</div>';
+            } else {
+                resultDiv.innerHTML = '<div class="alert alert-danger mb-0"><i class="bi bi-x-circle"></i> ' + data.message + '</div>';
+            }
+            
+            var modal = new bootstrap.Modal(document.getElementById('testModal'));
+            modal.show();
+            
+            // Reload page to update status
+            setTimeout(function() {
+                location.reload();
+            }, 2000);
+        })
+        .catch(error => {
+            button.innerHTML = originalHtml;
+            button.disabled = false;
+            
+            var resultDiv = document.getElementById('testResult');
+            resultDiv.innerHTML = '<div class="alert alert-danger mb-0"><i class="bi bi-x-circle"></i> Network error occurred.</div>';
+            
+            var modal = new bootstrap.Modal(document.getElementById('testModal'));
+            modal.show();
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Surveillance Dashboard - FaceWatch{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1><i class="bi bi-camera-video"></i> Surveillance Dashboard</h1>
+                    <p class="text-muted mb-0">Monitor live camera feeds and detection events</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('surveillance.live_surveillance') }}" class="btn btn-success me-2">
+                        <i class="bi bi-play-circle"></i> Live View
+                    </a>
+                    <a href="{{ url_for('surveillance.manage_cameras') }}" class="btn btn-primary">
+                        <i class="bi bi-gear"></i> Manage Cameras
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Camera Feeds -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-grid"></i> Live Camera Feeds</h5>
+                    <span class="badge bg-success"><i class="bi bi-circle-fill"></i> Active</span>
+                </div>
+                <div class="card-body">
+                    {% if cameras %}
+                    <div class="row g-3">
+                        {% for camera in cameras %}
+                        <div class="col-md-6">
+                            <div class="camera-feed">
+                                <div class="bg-dark d-flex align-items-center justify-content-center" 
+                                     style="height: 200px;">
+                                    <div class="text-center text-white">
+                                        <i class="bi bi-camera-video-off" style="font-size: 3rem;"></i>
+                                        <p class="mt-2 mb-0">{{ camera.name }}</p>
+                                        <small>{{ camera.location or 'No location set' }}</small>
+                                    </div>
+                                </div>
+                                <div class="camera-overlay">
+                                    <span class="{% if camera.status == 'online' %}text-success{% else %}text-danger{% endif %}">●</span>
+                                    {{ camera.name }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-camera-video-off text-muted" style="font-size: 4rem;"></i>
+                        <h5 class="mt-3">No Cameras Configured</h5>
+                        <p class="text-muted">Add cameras to start monitoring</p>
+                        <a href="{{ url_for('surveillance.manage_cameras') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Add Camera
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Live Detections -->
+            <div class="card mt-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-eye"></i> Live Detections</h5>
+                </div>
+                <div class="card-body">
+                    <div id="liveDetections" class="text-center py-4">
+                        <i class="bi bi-radar text-muted" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-2">Monitoring for faces...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-activity"></i> Recent Activity</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
+                        {% for sighting in recent_sightings %}
+                        <a href="{{ url_for('reports.missing_person_detail', id=sighting.missing_person_id) }}" 
+                           class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">Match Detected</h6>
+                                <small class="text-muted">{{ sighting.created_at.strftime('%H:%M') }}</small>
+                            </div>
+                            <p class="mb-1 small">
+                                <i class="bi bi-geo-alt"></i> {{ sighting.location }}
+                            </p>
+                            <small>
+                                <span class="badge bg-{{ 'success' if sighting.verified else 'warning' }}">
+                                    {{ 'Verified' if sighting.verified else 'Pending' }}
+                                </span>
+                                {% if sighting.confidence_score %}
+                                <span class="badge bg-info">{{ (sighting.confidence_score * 100)|round(1) }}%</span>
+                                {% endif %}
+                            </small>
+                        </a>
+                        {% else %}
+                        <div class="list-group-item text-center py-4">
+                            <i class="bi bi-clock-history text-muted" style="font-size: 2rem;"></i>
+                            <p class="text-muted mb-0 mt-2">No recent detections</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="card mt-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-heart-pulse"></i> System Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>Active Cameras</span>
+                        <span class="badge bg-primary">{{ cameras|selectattr('is_active')|list|length }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>Face Detection</span>
+                        <span class="badge bg-success">Online</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>Recognition Engine</span>
+                        <span class="badge bg-success">Active</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Alert System</span>
+                        <span class="badge bg-success">Enabled</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card mt-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Today's Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <h3 class="mb-0 text-primary">0</h3>
+                            <small class="text-muted">Faces Detected</small>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <h3 class="mb-0 text-success">0</h3>
+                            <small class="text-muted">Matches Found</small>
+                        </div>
+                        <div class="col-6">
+                            <h3 class="mb-0 text-info">0</h3>
+                            <small class="text-muted">Alerts Sent</small>
+                        </div>
+                        <div class="col-6">
+                            <h3 class="mb-0 text-warning">0</h3>
+                            <small class="text-muted">Frames/sec</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+# Face Recognition Surveillance System - Requirements
+# Python 3.9+
+
+# Web Framework (Core - Install First)
+Flask>=2.3.0
+Flask-SQLAlchemy>=3.1.0
+Flask-Login>=0.6.3
+Flask-WTF>=1.2.0
+Flask-Mail>=0.9.1
+Flask-Migrate>=4.0.0
+Werkzeug>=2.3.0
+WTForms>=3.0.0
+
+# Database (SQLite works out of box, PostgreSQL optional)
+SQLAlchemy>=2.0.0
+# psycopg2-binary  # Uncomment if using PostgreSQL
+
+# Face Detection and Recognition
+opencv-python>=4.8.0
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# Optional: Face Recognition (requires dlib - may need Visual C++ Build Tools)
+# face-recognition>=1.3.0
+# dlib>=19.24.0
+# deepface>=0.0.79
+
+# Optional: Deep Learning (large download ~500MB)
+# tensorflow>=2.14.0
+
+# Image Processing
+imutils>=0.5.4
+
+# Utilities
+python-dotenv>=1.0.0
+python-dateutil>=2.8.0
+requests>=2.31.0
+
+# Email
+email-validator>=2.1.0
+
+# Security
+bcrypt>=4.1.0
+itsdangerous>=2.1.0
+
+# Production Server (optional)
+# gunicorn>=21.2.0  # Linux/Mac
+# waitress>=2.1.0   # Windows
+
+# Testing (optional)
+# pytest>=7.4.0
+# pytest-cov>=4.1.0

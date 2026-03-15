@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Report Missing Person - FaceWatch{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Report Missing Person</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        Please provide as much detail as possible. A clear, recent photograph is essential for our 
+                        face recognition system to work effectively.
+                    </div>
+
+                    <form method="POST" enctype="multipart/form-data">
+                        {{ form.hidden_tag() }}
+
+                        <!-- Photo Upload -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="bi bi-camera"></i> Photo Upload *</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row align-items-center">
+                                    <div class="col-md-4 text-center">
+                                        <div class="mb-3">
+                                            <img id="photoPreview" src="#" alt="Preview" 
+                                                 class="rounded shadow" 
+                                                 style="max-width: 200px; max-height: 200px; display: none;">
+                                            <div id="photoPlaceholder" class="bg-light rounded d-flex align-items-center justify-content-center"
+                                                 style="width: 200px; height: 200px; margin: 0 auto;">
+                                                <i class="bi bi-person-fill text-muted" style="font-size: 4rem;"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-8">
+                                        {{ form.photo(class="form-control", onchange="previewPhoto(this)") }}
+                                        {% if form.photo.errors %}
+                                        <div class="text-danger small mt-1">{{ form.photo.errors[0] }}</div>
+                                        {% endif %}
+                                        <small class="text-muted">
+                                            Upload a clear, recent photo of the missing person. 
+                                            Supported formats: JPG, PNG, GIF. Max size: 16MB.
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Personal Information -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="bi bi-person"></i> Personal Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Full Name *</label>
+                                        {{ form.name(class="form-control", placeholder="Enter full name") }}
+                                        {% if form.name.errors %}
+                                        <div class="text-danger small">{{ form.name.errors[0] }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label">Age</label>
+                                        {{ form.age(class="form-control", placeholder="Age") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label">Gender</label>
+                                        {{ form.gender(class="form-select") }}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label">Height</label>
+                                        {{ form.height(class="form-control", placeholder="e.g., 5'8\"") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label">Weight</label>
+                                        {{ form.weight(class="form-control", placeholder="e.g., 70 kg") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label">Hair Color</label>
+                                        {{ form.hair_color(class="form-control", placeholder="Hair color") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label">Eye Color</label>
+                                        {{ form.eye_color(class="form-control", placeholder="Eye color") }}
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Distinguishing Features</label>
+                                    {{ form.distinguishing_features(class="form-control", rows="2", 
+                                       placeholder="Scars, tattoos, birthmarks, glasses, etc.") }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Last Seen Information -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Last Seen Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-8 mb-3">
+                                        <label class="form-label">Last Seen Location</label>
+                                        {{ form.last_seen_location(class="form-control", 
+                                           placeholder="Address or location description") }}
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Last Seen Date</label>
+                                        {{ form.last_seen_date(class="form-control", type="date") }}
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Last Seen Wearing</label>
+                                    {{ form.last_seen_wearing(class="form-control", rows="2",
+                                       placeholder="Describe the clothing and accessories") }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Details -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Additional Details</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Description</label>
+                                    {{ form.description(class="form-control", rows="3",
+                                       placeholder="Any additional information that might help locate this person") }}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Medical Conditions</label>
+                                    {{ form.medical_conditions(class="form-control", rows="2",
+                                       placeholder="Any medical conditions, medications, or special needs") }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reporter & Contact Information -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="bi bi-telephone"></i> Contact Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Your Relationship to the Missing Person</label>
+                                        {{ form.reporter_relationship(class="form-select") }}
+                                    </div>
+                                </div>
+                                <hr>
+                                <h6>Emergency Contact (will be notified of updates)</h6>
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Name</label>
+                                        {{ form.emergency_contact_name(class="form-control") }}
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Phone</label>
+                                        {{ form.emergency_contact_phone(class="form-control") }}
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Email</label>
+                                        {{ form.emergency_contact_email(class="form-control") }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="bi bi-send"></i> Submit Report
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewPhoto(input) {
+    if (input.files && input.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('photoPreview').src = e.target.result;
+            document.getElementById('photoPreview').style.display = 'block';
+            document.getElementById('photoPlaceholder').style.display = 'none';
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

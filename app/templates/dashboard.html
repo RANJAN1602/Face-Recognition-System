@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - FaceWatch{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1><i class="bi bi-speedometer2"></i> Dashboard</h1>
+            <p class="text-muted">Welcome back, {{ current_user.full_name }}!</p>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2">My Reports</h6>
+                            <h2 class="card-title mb-0">{{ reports|length }}</h2>
+                        </div>
+                        <i class="bi bi-file-earmark-text" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2">Active Cases</h6>
+                            <h2 class="card-title mb-0">{{ reports|selectattr('status', 'equalto', 'missing')|list|length }}</h2>
+                        </div>
+                        <i class="bi bi-exclamation-triangle" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2">Resolved</h6>
+                            <h2 class="card-title mb-0">{{ reports|selectattr('status', 'equalto', 'found')|list|length }}</h2>
+                        </div>
+                        <i class="bi bi-check-circle" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2">Unread Alerts</h6>
+                            <h2 class="card-title mb-0">{{ unread_alerts }}</h2>
+                        </div>
+                        <i class="bi bi-bell" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Alerts -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-bell"></i> Recent Alerts</h5>
+                    <span class="badge bg-danger">{{ unread_alerts }} new</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for alert in alerts %}
+                        <a href="#" class="list-group-item list-group-item-action {% if not alert.read %}bg-light{% endif %}">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ alert.title }}</h6>
+                                <small class="text-muted">{{ alert.created_at.strftime('%b %d') }}</small>
+                            </div>
+                            <p class="mb-1 small text-muted">{{ alert.message[:100] }}...</p>
+                            <small>
+                                {% if alert.alert_type == 'match_found' %}
+                                <span class="badge bg-success">Match Found</span>
+                                {% elif alert.alert_type == 'new_sighting' %}
+                                <span class="badge bg-info">New Sighting</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ alert.alert_type }}</span>
+                                {% endif %}
+                            </small>
+                        </a>
+                        {% else %}
+                        <div class="list-group-item text-center py-4">
+                            <i class="bi bi-bell-slash text-muted" style="font-size: 2rem;"></i>
+                            <p class="text-muted mb-0 mt-2">No alerts yet</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- My Reports -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-people"></i> My Reports</h5>
+                    <a href="{{ url_for('reports.report_missing') }}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus"></i> New Report
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Status</th>
+                                    <th>Reported</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for person in reports[:5] %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if person.photo_path %}
+                                            <img src="{{ url_for('static', filename=person.photo_path|normalize_path) }}" 
+                                                 alt="{{ person.name }}" 
+                                                 class="rounded-circle me-2"
+                                                 style="width: 35px; height: 35px; object-fit: cover;">
+                                            {% else %}
+                                            <div class="rounded-circle bg-secondary me-2 d-flex align-items-center justify-content-center"
+                                                 style="width: 35px; height: 35px;">
+                                                <i class="bi bi-person text-white"></i>
+                                            </div>
+                                            {% endif %}
+                                            {{ person.name }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if person.status == 'missing' %}bg-danger{% elif person.status == 'found' %}bg-success{% else %}bg-secondary{% endif %}">
+                                            {{ person.status|capitalize }}
+                                        </span>
+                                    </td>
+                                    <td>{{ person.reported_at.strftime('%b %d, %Y') }}</td>
+                                    <td>
+                                        <a href="{{ url_for('reports.missing_person_detail', id=person.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4">
+                                        <i class="bi bi-inbox text-muted" style="font-size: 2rem;"></i>
+                                        <p class="text-muted mb-0 mt-2">No reports yet</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row g-4 mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-lightning"></i> Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="{{ url_for('reports.report_missing') }}" class="btn btn-outline-primary w-100 py-3">
+                                <i class="bi bi-person-plus d-block mb-2" style="font-size: 1.5rem;"></i>
+                                Report Missing Person
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('main.face_search') }}" class="btn btn-outline-info w-100 py-3">
+                                <i class="bi bi-search d-block mb-2" style="font-size: 1.5rem;"></i>
+                                Face Search
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('surveillance.surveillance_dashboard') }}" class="btn btn-outline-success w-100 py-3">
+                                <i class="bi bi-camera-video d-block mb-2" style="font-size: 1.5rem;"></i>
+                                Surveillance
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-secondary w-100 py-3">
+                                <i class="bi bi-gear d-block mb-2" style="font-size: 1.5rem;"></i>
+                                Settings
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

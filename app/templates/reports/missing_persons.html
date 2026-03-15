@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Missing Persons - FaceWatch{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1><i class="bi bi-people"></i> Missing Persons</h1>
+            <p class="text-muted mb-0">Browse all reported missing persons</p>
+        </div>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('reports.report_missing') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Report Missing Person
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="btn-group" role="group">
+                        <a href="{{ url_for('reports.missing_persons_list', status='missing') }}" 
+                           class="btn {% if status == 'missing' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                            <i class="bi bi-exclamation-triangle"></i> Missing
+                        </a>
+                        <a href="{{ url_for('reports.missing_persons_list', status='found') }}" 
+                           class="btn {% if status == 'found' %}btn-success{% else %}btn-outline-success{% endif %}">
+                            <i class="bi bi-check-circle"></i> Found
+                        </a>
+                        <a href="{{ url_for('reports.missing_persons_list', status='all') }}" 
+                           class="btn {% if status == 'all' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+                            <i class="bi bi-list"></i> All
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <form class="d-flex" action="{{ url_for('main.search') }}" method="GET">
+                        <input type="text" name="query" class="form-control me-2" placeholder="Search by name or location...">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Grid -->
+    <div class="row g-4">
+        {% for person in persons.items %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card person-card h-100">
+                <div class="position-relative">
+                    {% if person.photo_path %}
+                    <img src="{{ url_for('static', filename=person.photo_path|normalize_path) }}" 
+                         alt="{{ person.name }}" 
+                         class="card-img-top">
+                    {% else %}
+                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" 
+                         style="height: 200px;">
+                        <i class="bi bi-person-fill text-white" style="font-size: 4rem;"></i>
+                    </div>
+                    {% endif %}
+                    <span class="status-badge status-{{ person.status }}">{{ person.status }}</span>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ person.name }}</h5>
+                    <div class="mb-2">
+                        {% if person.age %}
+                        <span class="badge bg-light text-dark me-1">Age: {{ person.age }}</span>
+                        {% endif %}
+                        {% if person.gender %}
+                        <span class="badge bg-light text-dark">{{ person.gender|capitalize }}</span>
+                        {% endif %}
+                    </div>
+                    <p class="card-text small">
+                        <i class="bi bi-geo-alt text-danger"></i> 
+                        {{ person.last_seen_location or 'Location unknown' }}
+                    </p>
+                    {% if person.last_seen_date %}
+                    <p class="card-text small text-muted">
+                        <i class="bi bi-calendar"></i> 
+                        Last seen: {{ person.last_seen_date.strftime('%b %d, %Y') }}
+                    </p>
+                    {% endif %}
+                    <p class="card-text small text-muted">
+                        <i class="bi bi-clock"></i> 
+                        Reported: {{ person.reported_at.strftime('%b %d, %Y') }}
+                    </p>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a href="{{ url_for('reports.missing_person_detail', id=person.id) }}" 
+                       class="btn btn-primary w-100">
+                        <i class="bi bi-eye"></i> View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <h4 class="mt-3">No Results Found</h4>
+                    <p class="text-muted">
+                        {% if status == 'missing' %}
+                        There are currently no active missing person reports.
+                        {% elif status == 'found' %}
+                        No resolved cases to display.
+                        {% else %}
+                        No missing person reports have been submitted yet.
+                        {% endif %}
+                    </p>
+                    {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('reports.report_missing') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Report Missing Person
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if persons.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if persons.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('reports.missing_persons_list', page=persons.prev_num, status=status) }}">
+                    <i class="bi bi-chevron-left"></i> Previous
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for page_num in persons.iter_pages() %}
+                {% if page_num %}
+                <li class="page-item {% if page_num == persons.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('reports.missing_persons_list', page=page_num, status=status) }}">
+                        {{ page_num }}
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if persons.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('reports.missing_persons_list', page=persons.next_num, status=status) }}">
+                    Next <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

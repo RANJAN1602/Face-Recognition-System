@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block title %}{{ person.name }} - FaceWatch{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Back Button -->
+    <a href="{{ url_for('reports.missing_persons_list') }}" class="btn btn-outline-secondary mb-4">
+        <i class="bi bi-arrow-left"></i> Back to List
+    </a>
+
+    <div class="row g-4">
+        <!-- Main Photo and Info -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="position-relative">
+                    {% if person.photo_path %}
+                    <img src="{{ url_for('static', filename=person.photo_path|normalize_path) }}" 
+                         alt="{{ person.name }}" 
+                         class="card-img-top"
+                         style="height: 350px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" 
+                         style="height: 350px;">
+                        <i class="bi bi-person-fill text-white" style="font-size: 6rem;"></i>
+                    </div>
+                    {% endif %}
+                    <span class="status-badge status-{{ person.status }}" style="font-size: 1rem; padding: 8px 16px;">
+                        {{ person.status|upper }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <h2 class="card-title">{{ person.name }}</h2>
+                    
+                    {% if person.status == 'missing' and current_user.is_authenticated %}
+                    <div class="d-grid gap-2 mt-3">
+                        <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#sightingModal">
+                            <i class="bi bi-eye"></i> Report Sighting
+                        </button>
+                        {% if person.reporter_id == current_user.id or current_user.role == 'admin' %}
+                        <form action="{{ url_for('reports.mark_found', id=person.id) }}" method="POST">
+                            <button type="submit" class="btn btn-success w-100" 
+                                    onclick="return confirm('Are you sure you want to mark this person as found?')">
+                                <i class="bi bi-check-circle"></i> Mark as Found
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Share Card -->
+            <div class="card mt-4">
+                <div class="card-header bg-transparent">
+                    <h6 class="mb-0"><i class="bi bi-share"></i> Share This Report</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex gap-2">
+                        <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.url }}" 
+                           target="_blank" class="btn btn-outline-primary flex-fill">
+                            <i class="bi bi-facebook"></i>
+                        </a>
+                        <a href="https://twitter.com/intent/tweet?url={{ request.url }}&text=Help find {{ person.name }}" 
+                           target="_blank" class="btn btn-outline-info flex-fill">
+                            <i class="bi bi-twitter"></i>
+                        </a>
+                        <a href="https://wa.me/?text=Help find {{ person.name }} {{ request.url }}" 
+                           target="_blank" class="btn btn-outline-success flex-fill">
+                            <i class="bi bi-whatsapp"></i>
+                        </a>
+                        <button class="btn btn-outline-secondary flex-fill" onclick="copyLink()">
+                            <i class="bi bi-link-45deg"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Details -->
+        <div class="col-lg-8">
+            <!-- Physical Description -->
+            <div class="card mb-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-person-lines-fill"></i> Physical Description</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td class="text-muted">Age:</td>
+                                    <td><strong>{{ person.age or 'Unknown' }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Gender:</td>
+                                    <td><strong>{{ person.gender|capitalize if person.gender else 'Unknown' }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Height:</td>
+                                    <td><strong>{{ person.height or 'Unknown' }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Weight:</td>
+                                    <td><strong>{{ person.weight or 'Unknown' }}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td class="text-muted">Hair Color:</td>
+                                    <td><strong>{{ person.hair_color or 'Unknown' }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Eye Color:</td>
+                                    <td><strong>{{ person.eye_color or 'Unknown' }}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    {% if person.distinguishing_features %}
+                    <div class="mt-3">
+                        <h6>Distinguishing Features:</h6>
+                        <p>{{ person.distinguishing_features }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Last Seen Information -->
+            <div class="card mb-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Last Seen Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Location:</strong><br>
+                            {{ person.last_seen_location or 'Not specified' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Date:</strong><br>
+                            {{ person.last_seen_date.strftime('%B %d, %Y') if person.last_seen_date else 'Not specified' }}</p>
+                        </div>
+                    </div>
+                    
+                    {% if person.last_seen_wearing %}
+                    <div class="mt-3">
+                        <h6>Last Seen Wearing:</h6>
+                        <p>{{ person.last_seen_wearing }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Additional Information -->
+            {% if person.description or person.medical_conditions %}
+            <div class="card mb-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Additional Information</h5>
+                </div>
+                <div class="card-body">
+                    {% if person.description %}
+                    <div class="mb-3">
+                        <h6>Description:</h6>
+                        <p>{{ person.description }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if person.medical_conditions %}
+                    <div class="alert alert-warning">
+                        <h6><i class="bi bi-exclamation-triangle"></i> Medical Conditions:</h6>
+                        <p class="mb-0">{{ person.medical_conditions }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Emergency Contact -->
+            {% if person.emergency_contact_name %}
+            <div class="card mb-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0"><i class="bi bi-telephone"></i> Emergency Contact</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>{{ person.emergency_contact_name }}</strong></p>
+                    {% if person.emergency_contact_phone %}
+                    <p><i class="bi bi-telephone"></i> {{ person.emergency_contact_phone }}</p>
+                    {% endif %}
+                    {% if person.emergency_contact_email %}
+                    <p><i class="bi bi-envelope"></i> {{ person.emergency_contact_email }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Sightings -->
+            <div class="card">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-eye"></i> Reported Sightings</h5>
+                    <span class="badge bg-primary">{{ sightings|length }}</span>
+                </div>
+                <div class="card-body">
+                    {% if sightings %}
+                    <div class="timeline">
+                        {% for sighting in sightings %}
+                        <div class="d-flex mb-3 pb-3 border-bottom">
+                            <div class="me-3">
+                                <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center" 
+                                     style="width: 40px; height: 40px;">
+                                    <i class="bi bi-geo-alt text-white"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ sighting.location }}</h6>
+                                <p class="text-muted small mb-1">
+                                    {{ sighting.sighting_time.strftime('%B %d, %Y at %I:%M %p') }}
+                                </p>
+                                {% if sighting.description %}
+                                <p class="mb-0">{{ sighting.description }}</p>
+                                {% endif %}
+                                {% if sighting.verified %}
+                                <span class="badge bg-success mt-1"><i class="bi bi-check"></i> Verified</span>
+                                {% endif %}
+                            </div>
+                            {% if sighting.captured_image_path %}
+                            <div class="ms-3">
+                                <img src="{{ url_for('static', filename=sighting.captured_image_path) }}" 
+                                     alt="Sighting" 
+                                     class="rounded"
+                                     style="width: 60px; height: 60px; object-fit: cover;">
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-eye-slash text-muted" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-2">No sightings have been reported yet.</p>
+                        {% if current_user.is_authenticated and person.status == 'missing' %}
+                        <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#sightingModal">
+                            <i class="bi bi-eye"></i> Report a Sighting
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sighting Modal -->
+{% if current_user.is_authenticated and person.status == 'missing' %}
+<div class="modal fade" id="sightingModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-eye"></i> Report Sighting</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('reports.report_sighting', person_id=person.id) }}" method="POST" enctype="multipart/form-data">
+                {{ sighting_form.hidden_tag() }}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Location *</label>
+                        {{ sighting_form.location(class="form-control", placeholder="Where did you see this person?") }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Date & Time *</label>
+                        {{ sighting_form.sighting_time(class="form-control", type="datetime-local") }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        {{ sighting_form.description(class="form-control", rows="3", placeholder="Provide any additional details...") }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Photo (optional)</label>
+                        {{ sighting_form.photo(class="form-control") }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Submit Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copyLink() {
+    navigator.clipboard.writeText(window.location.href).then(function() {
+        alert('Link copied to clipboard!');
+    });
+}
+</script>
+{% endblock %}

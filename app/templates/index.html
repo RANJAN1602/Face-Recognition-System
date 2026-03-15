@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">Find Missing Loved Ones</h1>
+                <p class="lead mb-4">
+                    Our advanced face recognition technology helps locate missing persons 
+                    quickly and efficiently. Report a missing person or help identify someone.
+                </p>
+                <div class="d-flex gap-3">
+                    {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('reports.report_missing') }}" class="btn btn-light btn-lg">
+                        <i class="bi bi-plus-circle"></i> Report Missing Person
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg">
+                        <i class="bi bi-person-plus"></i> Get Started
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('main.face_search') }}" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-search"></i> Face Search
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none d-lg-block text-center">
+                <i class="bi bi-shield-check" style="font-size: 15rem; opacity: 0.3;"></i>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Statistics Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-number">{{ stats.missing_persons }}</div>
+                    <div class="stat-label">Active Cases</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-number text-success">{{ stats.found_persons }}</div>
+                    <div class="stat-label">Found Safely</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-number text-warning">{{ stats.total_sightings }}</div>
+                    <div class="stat-label">Sightings Reported</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-number text-info">24/7</div>
+                    <div class="stat-label">Surveillance Active</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Recent Reports Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-clock-history"></i> Recent Reports</h2>
+            <a href="{{ url_for('reports.missing_persons_list') }}" class="btn btn-outline-primary">
+                View All <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        
+        <div class="row g-4">
+            {% for person in stats.recent_reports %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card person-card h-100">
+                    <div class="position-relative">
+                        {% if person.photo_path %}
+                        <img src="{{ url_for('static', filename=person.photo_path|normalize_path) }}" alt="{{ person.name }}" class="card-img-top">
+                        {% else %}
+                        <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="bi bi-person-fill text-white" style="font-size: 4rem;"></i>
+                        </div>
+                        {% endif %}
+                        <span class="status-badge status-{{ person.status }}">{{ person.status }}</span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ person.name }}</h5>
+                        <p class="card-text text-muted mb-2">
+                            {% if person.age %}Age: {{ person.age }}{% endif %}
+                            {% if person.gender %} | {{ person.gender|capitalize }}{% endif %}
+                        </p>
+                        <p class="card-text small">
+                            <i class="bi bi-geo-alt"></i> {{ person.last_seen_location or 'Location unknown' }}
+                        </p>
+                        <p class="card-text small text-muted">
+                            <i class="bi bi-calendar"></i> Reported: {{ person.reported_at.strftime('%b %d, %Y') }}
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="{{ url_for('reports.missing_person_detail', id=person.id) }}" class="btn btn-primary w-100">
+                            View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <p class="mt-3 text-muted">No missing persons reported yet.</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">How It Works</h2>
+        <div class="row g-4">
+            <div class="col-md-4 text-center">
+                <div class="card h-100 p-4">
+                    <div class="card-body">
+                        <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-cloud-upload text-white" style="font-size: 2rem;"></i>
+                        </div>
+                        <h4>1. Report</h4>
+                        <p class="text-muted">Upload a photo and provide details about the missing person.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="card h-100 p-4">
+                    <div class="card-body">
+                        <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-cpu text-white" style="font-size: 2rem;"></i>
+                        </div>
+                        <h4>2. Analyze</h4>
+                        <p class="text-muted">Our AI system creates a unique facial fingerprint and starts searching.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="card h-100 p-4">
+                    <div class="card-body">
+                        <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-bell text-white" style="font-size: 2rem;"></i>
+                        </div>
+                        <h4>3. Alert</h4>
+                        <p class="text-muted">Get notified immediately when a potential match is found.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 bg-primary text-white">
+    <div class="container text-center">
+        <h2 class="mb-4">Help Us Find Missing Loved Ones</h2>
+        <p class="lead mb-4">Every face matters. Every second counts. Join our community and help reunite families.</p>
+        {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg">
+            <i class="bi bi-person-plus"></i> Create an Account
+        </a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

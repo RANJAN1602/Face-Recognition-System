@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Search - FaceWatch{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h1><i class="bi bi-search"></i> Search Missing Persons</h1>
+    <p class="text-muted">Search our database by name, location, or other details</p>
+
+    <!-- Search Form -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('main.search') }}">
+                {{ form.hidden_tag() }}
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label">Search Query</label>
+                        {{ form.query(class="form-control", placeholder="Name, location, or description...") }}
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Status</label>
+                        {{ form.status(class="form-select") }}
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">From Date</label>
+                        {{ form.date_from(class="form-control", type="date") }}
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">To Date</label>
+                        {{ form.date_to(class="form-control", type="date") }}
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results -->
+    {% if results %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5>Found {{ results|length }} result(s)</h5>
+    </div>
+    
+    <div class="row g-4">
+        {% for person in results %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card person-card h-100">
+                <div class="position-relative">
+                    {% if person.photo_path %}
+                    <img src="{{ url_for('static', filename=person.photo_path|normalize_path) }}" 
+                         alt="{{ person.name }}" 
+                         class="card-img-top">
+                    {% else %}
+                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" 
+                         style="height: 200px;">
+                        <i class="bi bi-person-fill text-white" style="font-size: 4rem;"></i>
+                    </div>
+                    {% endif %}
+                    <span class="status-badge status-{{ person.status }}">{{ person.status }}</span>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ person.name }}</h5>
+                    <p class="card-text small">
+                        <i class="bi bi-geo-alt text-danger"></i> 
+                        {{ person.last_seen_location or 'Location unknown' }}
+                    </p>
+                    <p class="card-text small text-muted">
+                        <i class="bi bi-calendar"></i> 
+                        Reported: {{ person.reported_at.strftime('%b %d, %Y') }}
+                    </p>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a href="{{ url_for('reports.missing_person_detail', id=person.id) }}" 
+                       class="btn btn-primary w-100">
+                        <i class="bi bi-eye"></i> View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% elif request.method == 'POST' %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-search display-1 text-muted"></i>
+            <h4 class="mt-3">No Results Found</h4>
+            <p class="text-muted">Try adjusting your search criteria</p>
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-search display-1 text-muted"></i>
+            <h4 class="mt-3">Search Our Database</h4>
+            <p class="text-muted">Enter a search term above to find missing persons</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
